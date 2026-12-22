@@ -32,7 +32,7 @@ cat << 'EOF' > "$CONTENTS_DIR/Info.plist"
     <key>CFBundleExecutable</key>
     <string>MacDots</string>
     <key>CFBundleIdentifier</key>
-    <string>com.antigravity.macdots</string>
+    <string>com.vartabase.macdots</string>
     <key>CFBundleName</key>
     <string>MacDots</string>
     <key>CFBundleDisplayName</key>
@@ -57,8 +57,17 @@ cat << 'EOF' > "$CONTENTS_DIR/Info.plist"
 </plist>
 EOF
 
-# Ad-hoc codesign
-codesign --force --deep --sign - "$APP_NAME"
+# Codesign (use SIGN_IDENTITY env var if provided, otherwise ad-hoc "-")
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+    echo "=== Ad-hoc codesigning $APP_NAME ==="
+    codesign --force --deep --sign - "$APP_NAME"
+else
+    echo "=== Codesigning $APP_NAME with $SIGN_IDENTITY (Hardened Runtime) ==="
+    codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_NAME"
+fi
+
+codesign --verify --deep --strict --verbose=2 "$APP_NAME"
 
 echo "=== Successfully built $APP_NAME ==="
 ls -ld "$APP_NAME"
